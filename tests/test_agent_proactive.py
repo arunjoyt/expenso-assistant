@@ -190,3 +190,41 @@ async def test_pending_proposal_is_discarded_before_the_insight_is_posted(member
     assert await session.pending_card(read_only_graph, _config(member)) is None
     history = await session.history(read_only_graph, member, settings)
     assert any(entry.get("kind") == "insight" for entry in history)
+
+
+async def test_monthly_summary_names_the_budget_month_frappe_sent(member):
+    model = ScriptedChatModel(responses=[answer("November was quiet.")])
+    graph = build_graph(model, checkpointer=InMemorySaver(), tools=tool_defs.READ_TOOLS)
+
+    await proactive.run_proactive_job(
+        job=proactive.JOB_MONTHLY_SUMMARY,
+        member=member,
+        graph=graph,
+        settings=get_settings(),
+        month=11,
+        year=2026,
+    )
+
+    assert "November 2026" in model.last_prompt[-1].content
+
+
+@respx.mock
+async def test_budget_drift_reads_the_budget_month_frappe_sent(member):
+    route = respx.get(method_url(f"{API}.get_analytics")).mock(
+        return_value=_analytics([{"name": "Dining", "budget_status": "Normal"}])
+    )
+    graph = build_graph(
+        ScriptedChatModel(responses=[]), checkpointer=InMemorySaver(), tools=tool_defs.READ_TOOLS
+    )
+
+    await proactive.run_proactive_job(
+        job=proactive.JOB_BUDGET_DRIFT,
+        member=member,
+        graph=graph,
+        settings=get_settings(),
+        month=12,
+        year=2026,
+    )
+
+    params = route.calls.last.request.url.params
+    assert (params["month"], params["year"]) == ("12", "2026")

@@ -46,22 +46,24 @@ def reset_entry_method(token: contextvars.Token) -> None:
 
 
 async def get_expenses(month: int, year: int) -> list[dict]:
-    """List the Family's Expenses for a calendar month. Each row carries its
+    """List the Family's Expenses for a budget month. Each row carries its
     `name` and `modified`, which an update or delete needs.
 
     Args:
-        month: Calendar month, 1-12.
+        month: The Family's budget month, 1-12 (named after the month it ends in;
+            may not start on the 1st — see get_current_period).
         year: Four-digit year.
     """
     return await current_frappe_client().call(f"{_API}.get_expenses", month=month, year=year)
 
 
 async def get_income(month: int, year: int) -> list[dict]:
-    """List the Family's Income entries for a calendar month. Each row carries
+    """List the Family's Income entries for a budget month. Each row carries
     its `name` and `modified`, which an update or delete needs.
 
     Args:
-        month: Calendar month, 1-12.
+        month: The Family's budget month, 1-12 (named after the month it ends in;
+            may not start on the 1st — see get_current_period).
         year: Four-digit year.
     """
     return await current_frappe_client().call(f"{_API}.get_income", month=month, year=year)
@@ -71,7 +73,8 @@ async def get_analytics(month: int, year: int) -> dict:
     """The Family's monthly totals, per-Category breakdown and Budget status.
 
     Args:
-        month: Calendar month, 1-12.
+        month: The Family's budget month, 1-12 (named after the month it ends in;
+            may not start on the 1st — see get_current_period).
         year: Four-digit year.
     """
     return await current_frappe_client().call(f"{_API}.get_analytics", month=month, year=year)
@@ -81,10 +84,20 @@ async def get_budgets(month: int, year: int) -> list[dict]:
     """The Family's Budget amount per Category for a month.
 
     Args:
-        month: Calendar month, 1-12.
+        month: The Family's budget month, 1-12 (named after the month it ends in;
+            may not start on the 1st — see get_current_period).
         year: Four-digit year.
     """
     return await current_frappe_client().call(f"{_API}.get_budgets", month=month, year=year)
+
+
+async def get_current_period() -> dict:
+    """The Family's budget month that contains today: its `month`, `year`,
+    `period_start`, `period_end` and `month_start_day`. A Family may start its
+    month on any day, and a month is named after the month it ends in — with
+    month_start_day 25, "December" runs 25 Nov to 24 Dec. Call this to resolve
+    "this month" before reading by month."""
+    return await current_frappe_client().call(f"{_API}.get_current_period")
 
 
 async def list_categories() -> list[str]:
@@ -271,7 +284,8 @@ async def set_budget(
 
     Args:
         category: An existing Category, matched by name or label.
-        month: Calendar month, 1-12.
+        month: The Family's budget month, 1-12 (named after the month it ends in;
+            may not start on the 1st — see get_current_period).
         year: Four-digit year.
         amount: The Budget amount. Omit to clear the Budget.
     """
@@ -286,6 +300,7 @@ async def set_budget(
 
 
 READ_TOOLS = (
+    get_current_period,
     get_expenses,
     get_income,
     get_analytics,

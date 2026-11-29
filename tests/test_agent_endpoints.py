@@ -234,6 +234,36 @@ async def test_run_proactive_returns_202_and_the_insight_lands_in_history(proact
     assert messages[0]["content"] == "Here is your insight."
 
 
+async def test_run_proactive_passes_the_budget_month_through(proactive_client, monkeypatch):
+    seen = {}
+
+    async def fake_job(**kwargs):
+        seen.update(kwargs)
+
+    monkeypatch.setattr("expenso_assistant.api.main.proactive.run_proactive_job", fake_job)
+    async with proactive_client, respx.mock:
+        _wire_frappe()
+        response = await proactive_client.post(
+            "/run/proactive",
+            json={"job": "monthly_summary", "month": 11, "year": 2026},
+            headers={"Authorization": "Bearer tok-a"},
+        )
+
+    assert response.status_code == 202
+    assert (seen["job"], seen["month"], seen["year"]) == ("monthly_summary", 11, 2026)
+
+
+async def test_run_proactive_rejects_an_out_of_range_month(proactive_client):
+    async with proactive_client, respx.mock:
+        _wire_frappe()
+        response = await proactive_client.post(
+            "/run/proactive",
+            json={"job": "monthly_summary", "month": 13, "year": 2026},
+            headers={"Authorization": "Bearer tok-a"},
+        )
+    assert response.status_code == 422
+
+
 async def test_run_proactive_requires_a_valid_bearer(proactive_client):
     async with proactive_client:
         response = await proactive_client.post("/run/proactive", json={"job": "monthly_summary"})

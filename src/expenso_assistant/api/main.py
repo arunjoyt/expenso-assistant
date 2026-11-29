@@ -20,7 +20,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .. import __version__
 from .. import tools as tool_defs
@@ -49,6 +49,10 @@ class ResumeIn(BaseModel):
 
 class ProactiveIn(BaseModel):
     job: str
+    # The Family's budget month the job is about (ADR 0012). Optional so an
+    # older Frappe build that sends only `job` still works.
+    month: int | None = Field(default=None, ge=1, le=12)
+    year: int | None = None
 
 
 def create_app(*, graph=None, checkpointer=None, read_only_graph=None) -> FastAPI:
@@ -160,6 +164,8 @@ def create_app(*, graph=None, checkpointer=None, read_only_graph=None) -> FastAP
         background_tasks.add_task(
             proactive.run_proactive_job,
             job=body.job,
+            month=body.month,
+            year=body.year,
             member=member,
             graph=request.app.state.read_only_graph,
             settings=settings,

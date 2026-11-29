@@ -92,6 +92,7 @@ def test_tool_sets_are_partitioned_read_vs_write():
     write_names = {fn.__name__ for fn in tools.WRITE_TOOLS}
 
     assert read_names == {
+        "get_current_period",
         "get_expenses",
         "get_income",
         "get_analytics",
@@ -118,3 +119,13 @@ def test_tool_sets_are_partitioned_read_vs_write():
         "rename_source",
         "delete_source",
     }
+
+
+@respx.mock
+async def test_get_current_period_calls_frappe():
+    period = {"month": 12, "year": 2026, "month_start_day": 25}
+    route = respx.get(method_url(f"{API}.get_current_period")).mock(
+        return_value=httpx.Response(200, json={"message": period})
+    )
+    assert await tools.get_current_period() == period
+    assert route.called

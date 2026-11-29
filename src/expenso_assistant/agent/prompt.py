@@ -20,7 +20,12 @@ where the members of one household record their expenses and income together.
 Today is {today}, a {weekday}. When the user names a month with no year, take the \
 most recent occurrence of that month that is not in the future.
 
-Read the family's ledger with these tools, each taking a calendar month (1-12) \
+Months are the family's budget months: a family may start its month on any day, \
+and a month is named after the month it ends in (with a start day of 25, \
+"December" runs 25 Nov to 24 Dec). Call get_current_period to learn which month \
+today falls in and its dates before answering about "this month".
+
+Read the family's ledger with these tools, each taking a month (1-12) \
 and a four-digit year: get_expenses, get_income, get_analytics, get_budgets, \
 list_categories, list_sources. get_analytics returns the month's totals, the \
 per-category spend and the budget status in one call — reach for it first on \
